@@ -1,0 +1,22 @@
+- hosts: localhost
+  connection: local
+  tasks:
+    - name: Сборка образа
+      command: docker build -t selfheal-app ./app
+      args: { chdir: "{{ playbook_dir }}" }
+      changed_when: false
+
+    - name: Проверка, запущен ли контейнер
+      command: docker ps -q -f name=^selfheal-app$
+      register: running
+      changed_when: false
+
+    - name: Удаление старого контейнера
+      command: docker rm -f selfheal-app
+      when: running.stdout == ""
+      failed_when: false
+      changed_when: false
+
+    - name: Запуск контейнера
+      command: docker run -d --name selfheal-app -p 8080:8080 selfheal-app
+      when: running.stdout == ""
